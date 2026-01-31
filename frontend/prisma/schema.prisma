@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  xp          Int
+  createdAt   DateTime @default(now())
+  submissions Submission[]
+}
+
+enum Status{
+  Approved
+  Rejected
+  Pending
+}
+
+model Submission {
+  id                    Int      @id @default(autoincrement())
+  taskId                Int
+  task                  Task     @relation(fields: [taskId],references: [id])
+  walletAddress         String
+  submissionLink        String
+  submissionDescription String?
+  status                Status   @default(Pending)
+  submittedAt           DateTime @default(now())
+}
