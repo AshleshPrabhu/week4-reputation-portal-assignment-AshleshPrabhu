@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutDashboard, ListTodo, Shield, Image } from 'lucide-react';
+import { Home, LayoutDashboard, ListTodo, Shield, Image, FileText } from 'lucide-react';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -11,6 +11,7 @@ export default function Navbar() {
     { href: '/', label: 'Home', icon: Home },
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/tasks', label: 'Tasks', icon: ListTodo },
+    { href: '/submissions', label: 'Submissions', icon: FileText },
     { href: '/gallery', label: 'Gallery', icon: Image },
     { href: '/admin', label: 'Admin', icon: Shield },
   ];

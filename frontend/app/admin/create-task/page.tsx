@@ -1,0 +1,161 @@
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Plus, Save } from 'lucide-react';
+
+export default function CreateTask() {
+    const [taskForm, setTaskForm] = useState({
+        title: '',
+        description: '',
+        xp: '',
+    });
+
+    const [tasks, setTasks] = useState([
+        {
+        id: 1,
+        title: 'Follow on Twitter',
+        description: 'Follow our official Twitter account and retweet the pinned post',
+        xp: 50,
+        createdAt: '2024-01-15',
+        },
+        {
+        id: 2,
+        title: 'Join Discord',
+        description: 'Join our Discord server and introduce yourself in the welcome channel',
+        xp: 100,
+        createdAt: '2024-01-15',
+        },
+    ]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setTaskForm(prev => ({
+        ...prev,
+        [name]: value
+        }));
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (taskForm.title && taskForm.description && taskForm.xp) {
+        const newTask = {
+            id: tasks.length + 1,
+            title: taskForm.title,
+            description: taskForm.description,
+            xp: parseInt(taskForm.xp),
+            createdAt: new Date().toISOString().split('T')[0],
+        };
+        setTasks([...tasks, newTask]);
+        setTaskForm({ title: '', description: '', xp: '' });
+        }
+    };
+
+    return (
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="mb-8">
+            <h1 className="text-3xl font-bold text-white mb-2">Create Tasks</h1>
+            <p className="text-gray-400">Create new tasks for members to complete and earn XP</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="bg-gray-950 border border-gray-800 rounded-lg p-6">
+            <div className="flex items-center space-x-2 mb-6">
+                <Plus className="w-5 h-5 text-yellow-500" />
+                <h2 className="text-xl font-semibold text-white">Add New Task</h2>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                <Label htmlFor="title" className="text-gray-300">
+                    Task Title *
+                </Label>
+                <Input
+                    id="title"
+                    name="title"
+                    value={taskForm.title}
+                    onChange={handleInputChange}
+                    placeholder="Enter task title..."
+                    className="bg-gray-900 border-gray-700 text-white placeholder:text-gray-500"
+                    required
+                />
+                </div>
+
+                <div className="space-y-2">
+                <Label htmlFor="description" className="text-gray-300">
+                    Task Description *
+                </Label>
+                <Textarea
+                    id="description"
+                    name="description"
+                    value={taskForm.description}
+                    onChange={handleInputChange}
+                    placeholder="Describe what users need to do..."
+                    rows={4}
+                    className="bg-gray-900 border-gray-700 text-white placeholder:text-gray-500 resize-none"
+                    required
+                />
+                </div>
+
+                <div className="space-y-2">
+                <Label htmlFor="xp" className="text-gray-300">
+                    XP Reward *
+                </Label>
+                <Input
+                    id="xp"
+                    name="xp"
+                    type="number"
+                    min="1"
+                    max="1000"
+                    value={taskForm.xp}
+                    onChange={handleInputChange}
+                    placeholder="Enter XP amount..."
+                    className="bg-gray-900 border-gray-700 text-white placeholder:text-gray-500"
+                    required
+                />
+                </div>
+
+                <Button
+                type="submit"
+                className="w-full bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center space-x-2"
+                >
+                <Save className="w-4 h-4" />
+                <span>Create Task</span>
+                </Button>
+            </form>
+            </div>
+
+            <div className="bg-gray-950 border border-gray-800 rounded-lg p-6">
+            <h2 className="text-xl font-semibold text-white mb-6">Existing Tasks ({tasks.length})</h2>
+            
+            <div className="space-y-4 max-h-[500px] overflow-y-auto">
+                {tasks.map((task) => (
+                <Card key={task.id} className="bg-gray-900 border-gray-700 p-4">
+                    <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-white font-medium">{task.title}</h3>
+                    <div className="flex items-center space-x-2">
+                        <span className="bg-yellow-500 text-black px-2 py-1 rounded text-xs font-semibold">
+                        {task.xp} XP
+                        </span>
+                    </div>
+                    </div>
+                    <p className="text-gray-400 text-sm mb-2">{task.description}</p>
+                    <p className="text-gray-500 text-xs">Created: {task.createdAt}</p>
+                </Card>
+                ))}
+            </div>
+            
+            {tasks.length === 0 && (
+                <div className="text-center py-8">
+                <p className="text-gray-500">No tasks created yet</p>
+                </div>
+            )}
+            </div>
+        </div>
+        </main>
+    );
+}

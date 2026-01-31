@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -9,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Shield, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
+import { Shield, CheckCircle, XCircle, ExternalLink, Plus } from 'lucide-react';
 
 const pendingProofs = [
   {
@@ -57,8 +58,16 @@ export default function Admin() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex items-center space-x-3 mb-8">
-        <h1 className="text-3xl font-bold text-white">Validator Dashboard</h1>
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center space-x-3">
+          <h1 className="text-3xl font-bold text-white">Validator Dashboard</h1>
+        </div>
+        <Link href="/admin/create-task">
+          <Button className="bg-yellow-500 text-black hover:bg-yellow-400 flex items-center space-x-2">
+            <Plus className="w-4 h-4" />
+            <span>Create Task</span>
+          </Button>
+        </Link>
       </div>
 
       <div className="bg-gray-950 border border-gray-800 rounded-lg overflow-hidden">
