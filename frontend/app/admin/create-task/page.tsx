@@ -1,12 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Plus, Save } from 'lucide-react';
+import { toast } from 'sonner';
+import axios from"axios";
+
+interface Task{
+    id:number,
+    title:string,
+    description:string,
+    xp:number,
+    createdAt:string
+}
 
 export default function CreateTask() {
     const [taskForm, setTaskForm] = useState({
@@ -15,22 +25,7 @@ export default function CreateTask() {
         xp: '',
     });
 
-    const [tasks, setTasks] = useState([
-        {
-        id: 1,
-        title: 'Follow on Twitter',
-        description: 'Follow our official Twitter account and retweet the pinned post',
-        xp: 50,
-        createdAt: '2024-01-15',
-        },
-        {
-        id: 2,
-        title: 'Join Discord',
-        description: 'Join our Discord server and introduce yourself in the welcome channel',
-        xp: 100,
-        createdAt: '2024-01-15',
-        },
-    ]);
+    const [tasks, setTasks] = useState<Task[]>([]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -40,19 +35,52 @@ export default function CreateTask() {
         }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (taskForm.title && taskForm.description && taskForm.xp) {
-        const newTask = {
-            id: tasks.length + 1,
-            title: taskForm.title,
-            description: taskForm.description,
-            xp: parseInt(taskForm.xp),
-            createdAt: new Date().toISOString().split('T')[0],
+    useEffect(() => {
+        const getTasks = async () => {
+            try {
+                const res = await axios.get("/api/admin/task");
+                console.log("tasks",res);
+                setTasks(res?.data?.task || []);
+                toast.success("tasks fetched successfully");
+            } catch (error) {
+                toast.error("failed to fetch tasks");
+                console.log(error);
+            }
         };
-        setTasks([...tasks, newTask]);
-        setTaskForm({ title: '', description: '', xp: '' });
+
+        getTasks();
+    }, []);
+
+    const handleSubmit = async(e: React.FormEvent) => {
+        try {
+            e.preventDefault();
+            if(!taskForm.title || !taskForm.description ||!taskForm.xp){
+                toast.error("please enter all fields");
+                return;
+            }
+            const newTask = {
+                id: tasks.length + 1,
+                title: taskForm.title,
+                description: taskForm.description,
+                xp: parseInt(taskForm.xp),
+                createdAt: new Date().toISOString().split('T')[0],
+            };
+            const res = await axios.post("/api/admin",{
+                title:taskForm.title,
+                description:taskForm.description,
+                xp:parseInt(taskForm.xp)
+            })
+            if(res.status !==201){
+                toast.error("Failed to create task");
+                return;
+            }
+            setTasks([...tasks, newTask]);
+            setTaskForm({ title: '', description: '', xp: '' });
+        } catch (error) {
+            toast.error("failed to create , please try again");
+            console.log(error);
         }
+        
     };
 
     return (

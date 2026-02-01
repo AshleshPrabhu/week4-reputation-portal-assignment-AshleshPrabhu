@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import TierBadge from '@/components/TierBadge';
@@ -20,69 +20,72 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import axios from 'axios';
+import { toast } from 'sonner';
 
-const submissions = [
-    {
-        id: 1,
-        taskTitle: 'Follow on Twitter',
-        walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
-        submissionLink: 'https://twitter.com/user/status/123456',
-        submissionDescription: 'Followed and retweeted the pinned post',
-        status: 'Approved',
-        xpReward: 50,
-        submittedAt: '2024-01-15 10:30 AM',
-        tier: 'Silver' as const,
-    },
-    {
-        id: 2,
-        taskTitle: 'Join Discord',
-        walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
-        submissionLink: 'https://discord.com/channels/123456',
-        submissionDescription: 'Joined discord and introduced myself in welcome channel',
-        status: 'Pending',
-        xpReward: 100,
-        submittedAt: '2024-01-15 11:15 AM',
-        tier: 'Silver' as const,
-    },
-    {
-        id: 3,
-        taskTitle: 'Create Content',
-        walletAddress: '0x8Ba1f109551bD432803012645Ac136ddd64DBA72',
-        submissionLink: 'https://medium.com/@user/article',
-        submissionDescription: 'Created a detailed article about the platform benefits',
-        status: 'Approved',
-        xpReward: 150,
-        submittedAt: '2024-01-15 02:45 PM',
-        tier: 'Gold' as const,
-    },
-    {
-        id: 4,
-        taskTitle: 'Complete Profile',
-        walletAddress: '0x9C2A1D0a4c6E3B5F7D8E9A0B1C2D3E4F5A6B7C8D',
-        submissionLink: 'Profile completed',
-        submissionDescription: 'Updated bio and added social links',
-        status: 'Rejected',
-        xpReward: 75,
-        submittedAt: '2024-01-15 03:20 PM',
-        tier: 'Bronze' as const,
-    },
-    {
-        id: 5,
-        taskTitle: 'Refer a Friend',
-        walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
-        submissionLink: 'Referral code: REF123',
-        submissionDescription: 'Successfully referred 2 new members',
-        status: 'Pending',
-        xpReward: 200,
-        submittedAt: '2024-01-15 04:10 PM',
-        tier: 'Silver' as const,
-    },
-];
+type Submission = {
+    id: number;
+    taskTitle: string;
+    walletAddress: string;
+    submissionLink: string;
+    submissionDescription: string;
+    status: string;
+    xpReward: number;
+    submittedAt: string;
+    tier: string;
+};
+
+type SubmissionElement = {
+    id: number;
+    task: {
+        title: string;
+    };
+    submissionLink: string;
+    submissionDescription?: string;
+    status: string;
+    xp: number;
+    submittedAt: string;
+};
 
 export default function Submissions() {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [tierFilter, setTierFilter] = useState('all');
+    const walletAddress = "";
+    const tier = ""
+    const [submissions, setSubmissions] = useState<Submission[]>([]);
+
+    const getSubmissions = async()=>{
+        try {
+            const res = await axios.post("/api/user/submissions",{walletAddress});
+            if(res.status == 200){
+                console.log("user submissions",res.data.submissions);
+                const submissionsArr: SubmissionElement[] = res.data.submissions;
+                const newSubmissions: Submission[] = submissionsArr.map((element: SubmissionElement) => ({
+                    id: element.id,
+                    taskTitle: element.task.title,
+                    walletAddress,
+                    submissionLink: element.submissionLink,
+                    submissionDescription: element.submissionDescription || "",
+                    status: element.status,
+                    xpReward: element.xp,
+                    submittedAt: element.submittedAt,
+                    tier: tier
+                }));
+                setSubmissions(prev => [...prev, ...newSubmissions]);
+                toast.success("fetched submissions successfuly");
+            }
+            
+        } catch (error) {
+            toast.error("failed to fetch submissions");
+            console.log(error);            
+        }
+    }
+
+    useEffect(()=>{
+        getSubmissions();
+    },[])
+
 
     const filteredSubmissions = submissions.filter((submission) => {
         const matchesSearch = 
@@ -146,9 +149,9 @@ export default function Submissions() {
                 </SelectTrigger>
                 <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="approved">Approved</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="Pending">Pending</SelectItem>
+                <SelectItem value="Approved">Approved</SelectItem>
+                <SelectItem value="Rejected">Rejected</SelectItem>
                 </SelectContent>
             </Select>
 
@@ -158,9 +161,9 @@ export default function Submissions() {
                 </SelectTrigger>
                 <SelectContent>
                 <SelectItem value="all">All Tiers</SelectItem>
-                <SelectItem value="bronze">Bronze</SelectItem>
-                <SelectItem value="silver">Silver</SelectItem>
-                <SelectItem value="gold">Gold</SelectItem>
+                <SelectItem value="Bronze">Bronze</SelectItem>
+                <SelectItem value="Silver">Silver</SelectItem>
+                <SelectItem value="Gold">Gold</SelectItem>
                 </SelectContent>
             </Select>
 
@@ -182,7 +185,7 @@ export default function Submissions() {
                     <span>{submission.status}</span>
                     </div>
                 </div>
-                <TierBadge tier={submission.tier} size="sm" />
+                <TierBadge tier={submission.tier as "Bronze" | "Silver" |"Gold"} size="sm" />
                 </div>
 
                 <div className="space-y-3">
