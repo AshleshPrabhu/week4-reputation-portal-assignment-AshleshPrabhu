@@ -1,6 +1,9 @@
 'use client';
 
 import NFTCard from '@/components/NFTCard';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import {useAccount} from 'wagmi'
 
 const mintedNFTs = [
   { id: '001', tier: 'Gold' as const, imageUrl: '' },
@@ -18,6 +21,14 @@ const mintedNFTs = [
 ];
 
 export default function Gallery() {
+  const { isConnected } = useAccount();
+    const router = useRouter();
+  
+    useEffect(() => {
+      if (!isConnected) {
+        router.push('/');
+      }
+    }, [isConnected, router]);
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-8">

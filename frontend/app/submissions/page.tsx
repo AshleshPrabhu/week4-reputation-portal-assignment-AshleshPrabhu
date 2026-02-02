@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/select';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import {useAccount} from 'wagmi'
 
 type Submission = {
     id: number;
@@ -54,6 +56,14 @@ export default function Submissions() {
     const walletAddress = "";
     const tier = ""
     const [submissions, setSubmissions] = useState<Submission[]>([]);
+    const { isConnected } = useAccount();
+    const router = useRouter();
+
+    useEffect(() => {
+        if (!isConnected) {
+            router.push('/');
+        }
+    }, [isConnected, router]);
 
     const getSubmissions = async()=>{
         try {

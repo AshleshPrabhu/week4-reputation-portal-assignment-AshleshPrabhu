@@ -3,8 +3,21 @@
 import { Button } from '@/components/ui/button';
 import TierBadge from '@/components/TierBadge';
 import { User, CheckCircle, XCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useAccount } from 'wagmi';
+import { useEffect } from 'react';
 
 export default function Dashboard() {
+  const { isConnected } = useAccount();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isConnected) {
+      router.push('/');
+    }
+  }, [isConnected, router]);
+
+  if (!isConnected) return null;
   const userData = {
     walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
     xp: 750,

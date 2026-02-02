@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TaskCard from '@/components/TaskCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Link2, Send } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {useAccount} from 'wagmi';
 
 const tasks = [
   {
@@ -58,6 +60,14 @@ export default function Tasks() {
   const [selectedTask, setSelectedTask] = useState<typeof tasks[0] | null>(null);
   const [proofLink, setProofLink] = useState('');
   const [proofDescription, setProofDescription] = useState('');
+  const { isConnected } = useAccount();
+  const router = useRouter();
+  
+  useEffect(() => {
+    if (!isConnected) {
+      router.push('/');
+    }
+  }, [isConnected, router]);
 
   const handleSubmitProof = (task: typeof tasks[0]) => {
     setSelectedTask(task);
