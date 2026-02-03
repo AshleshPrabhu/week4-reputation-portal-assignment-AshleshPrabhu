@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Navbar from '@/components/Navbar';
 import { Toaster } from 'sonner';
+import WalletConnect from './WalletConnect';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -19,11 +20,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <div className="min-h-screen bg-black">
-          <Toaster/>
-          <Navbar />
-          {children}
-        </div>
+        <WalletConnect>
+          <div className="min-h-screen bg-black">
+            <Toaster/>
+            <Navbar />
+            {children}
+          </div>
+        </WalletConnect>
       </body>
     </html>
   );

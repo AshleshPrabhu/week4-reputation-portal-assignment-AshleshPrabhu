@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { WalletOptions } from './WalletOptions';
 import { Wallet } from 'lucide-react';
 
 export default function Home() {
@@ -17,10 +18,12 @@ export default function Home() {
         </div>
 
         <div className="flex justify-center">
-          <Button className="bg-white text-black hover:bg-gray-200 px-8 py-4 text-lg flex items-center space-x-2">
-            <Wallet className="w-5 h-5" />
-            <span>Connect Wallet</span>
-          </Button>
+          <WalletOptions>
+            <Button className="bg-white text-black hover:bg-gray-200 px-8 py-4 text-lg flex items-center space-x-2">
+              <Wallet className="w-5 h-5" />
+              <span>Connect Wallet</span>
+            </Button>
+          </WalletOptions>
         </div>
       </div>
     </main>
