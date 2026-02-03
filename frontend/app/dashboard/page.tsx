@@ -4,12 +4,15 @@ import { Button } from '@/components/ui/button';
 import TierBadge from '@/components/TierBadge';
 import { User, CheckCircle, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAccount } from 'wagmi';
-import { useEffect } from 'react';
+import { useAccount, useReadContract, useChainId } from 'wagmi';
+import { useEffect, useState } from 'react';
+import {CONTRACT_ADDRESS, ABI} from "@/lib/contract"
 
 export default function Dashboard() {
-  const { isConnected } = useAccount();
+  const { isConnected, address } = useAccount();
+  const chainId = useChainId();
   const router = useRouter();
+  const [hasTimedOut, setHasTimedOut] = useState(false);
 
   useEffect(() => {
     if (!isConnected) {
@@ -17,12 +20,115 @@ export default function Dashboard() {
     }
   }, [isConnected, router]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setHasTimedOut(true);
+    }, 10000); 
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  const { data: contractData, isLoading, error, isError } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: ABI,
+    functionName: "getUserInfo",
+    args: [address],
+    query: { 
+      enabled: !!address,
+      retry: 3,
+      retryDelay: 1000,
+    },
+  });
+  
+  console.log('Contract data:', contractData);
+  console.log('Loading:', isLoading);
+  console.log('Error:', error);
+  console.log('Address:', address);
+  console.log('Contract Address:', CONTRACT_ADDRESS);
+  console.log('Chain ID:', chainId);
+
   if (!isConnected) return null;
+
+  if (isLoading && hasTimedOut) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="text-center text-yellow-400">
+          <p>Request timed out</p>
+          <p className="text-sm mt-2">The contract might not exist at this address</p>
+          <p className="text-xs mt-2">Contract: {CONTRACT_ADDRESS}</p>
+          <p className="text-xs">Chain: Sepolia ({chainId})</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="mt-4 px-4 py-2 bg-yellow-600 text-black rounded hover:bg-yellow-500"
+          >
+            Retry
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="text-center text-white">Loading contract data...</div>
+      </main>
+    );
+  }
+
+  if (isError) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="text-center text-red-400">
+          <p>Error loading contract data:</p>
+          <p className="text-sm mt-2">{error?.message}</p>
+          <p className="text-xs mt-2">Contract: {CONTRACT_ADDRESS}</p>
+          <p className="text-xs">Address: {address}</p>
+          <p className="text-xs">Chain ID: {chainId}</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!contractData && !isLoading && !isError) {
+    return (
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="text-center text-yellow-400">
+          <p>No user data found</p>
+          <p className="text-sm mt-2">Make sure your wallet is on the correct network (Sepolia)</p>
+          <p className="text-xs mt-2">Current Chain ID: {chainId} (should be 11155111 for Sepolia)</p>
+          <p className="text-xs">Contract: {CONTRACT_ADDRESS}</p>
+          <p className="text-xs">Address: {address}</p>
+        </div>
+      </main>
+    );
+  }
+
+  const xp = contractData ? Number((contractData as any)[0]) : 0;
+  const tierNumber = contractData ? Number((contractData as any)[1]) : 0;
+  const hasSilver = contractData ? (contractData as any)[2] : false;
+  const hasGold = contractData ? (contractData as any)[3] : false;
+
+  const getTierName = (tierNum: number): 'Bronze' | 'Silver' | 'Gold' => {
+    switch (tierNum) {
+      case 0: return 'Bronze';
+      case 1: return 'Silver';
+      case 2: return 'Gold';
+      default: return 'Bronze';
+    }
+  };
+
+  const tier = getTierName(tierNumber);
+  
+  const isEligible = (tier === 'Silver' && !hasSilver) || (tier === 'Gold' && (!hasSilver || !hasGold));
+
   const userData = {
-    walletAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
-    xp: 750,
-    tier: 'Silver' as 'Bronze' | 'Silver' | 'Gold',
-    isEligible: true,
+    walletAddress: address?.slice(0, 6) + '...' + address?.slice(-4),
+    xp,
+    tier,
+    isEligible,
+    hasSilver,
+    hasGold
   };
 
   const tierColors = {
@@ -32,8 +138,8 @@ export default function Dashboard() {
   };
 
   const nextTierXP = {
-    Bronze: 500,
-    Silver: 1000,
+    Bronze: 100, 
+    Silver: 300,
     Gold: 0,
   };
 
@@ -90,12 +196,13 @@ export default function Dashboard() {
                   <div
                     className="bg-yellow-500 h-2 rounded-full"
                     style={{
-                      width: `${(userData.xp / nextTierXP[userData.tier]) * 100}%`,
+                      width: `${Math.min((userData.xp / nextTierXP[userData.tier]) * 100, 100)}%`,
                     }}
                   ></div>
                 </div>
               </div>
             )}
+            
           </div>
         </div>
 
@@ -121,16 +228,19 @@ export default function Dashboard() {
                 <>
                   <XCircle className="w-5 h-5 text-red-500" />
                   <span className="text-red-300 text-sm">
-                    Not eligible to mint yet
+                    {userData.tier === 'Bronze' 
+                      ? 'Reach Silver tier to mint'
+                      : 'Already minted for this tier'
+                    }
                   </span>
                 </>
               )}
             </div>
 
             <div className="bg-black/30 rounded-lg p-4 border border-gray-800">
-              <p className="text-gray-400 text-sm mb-2">Your Tier NFT</p>
+              <p className="text-gray-400 text-sm mb-2">Available NFT</p>
               <p className="text-white font-semibold text-lg mb-3">
-                {userData.tier} Identity
+                {userData.tier == "Bronze"?"None":`${userData.tier} Identity`}
               </p>
               <Button
                 disabled={!userData.isEligible}
@@ -143,9 +253,9 @@ export default function Dashboard() {
             <div className="text-xs text-gray-500 space-y-1">
               <p>Minting requirements:</p>
               <ul className="list-disc list-inside space-y-1 pl-2">
-                <li>Complete profile setup</li>
-                <li>Minimum 100 XP</li>
+                <li>Minimum Silver tier (100+ XP)</li>
                 <li>Wallet connected</li>
+                <li>Not previously minted</li>
               </ul>
             </div>
           </div>
