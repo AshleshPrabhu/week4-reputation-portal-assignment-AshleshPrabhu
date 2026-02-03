@@ -1,0 +1,8 @@
+{
+    "name": "Silver Identity NFT",
+    "description": "Awarded to members who reached Silver Tier.",
+    "image": "ipfs://bafkreicrbelygimgyzxcbkniboa7inajvxyjzvy7nxv22yjiih6isl66le",
+    "attributes": [
+        { "trait_type": "Tier", "value": "Silver" }
+    ]
+}

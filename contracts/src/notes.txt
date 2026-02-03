@@ -1,0 +1,5 @@
+silvermetadata -> bafkreibybkfe7tru7o5m3iow57d2uvozetp2sfaaryymm722ocgmix4yxy
+gold metadata-> bafkreihafbxk42d22ovvkk22ssc2rwb4ah74chl2vwj4or7ck4irlmycea
+silver badge -> bafkreicrbelygimgyzxcbkniboa7inajvxyjzvy7nxv22yjiih6isl66le
+gold badge -> bafkreidlolzqjiylxf76c3rqqwjbvppmkihrw2ummvy7x4wdd3ndsu445a
+contract address -> 0xff57776af3983d46a542c81a79733da1b7a488a6

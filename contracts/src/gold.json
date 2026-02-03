@@ -1,0 +1,8 @@
+{
+    "name": "Gold Identity NFT",
+    "description": "Awarded to members who reached Gold Tier.",
+    "image": "ipfs://bafkreidlolzqjiylxf76c3rqqwjbvppmkihrw2ummvy7x4wdd3ndsu445a",
+    "attributes": [
+        { "trait_type": "Tier", "value": "Gold" }
+    ]
+}
