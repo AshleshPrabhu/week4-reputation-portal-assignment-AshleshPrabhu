@@ -15,53 +15,25 @@ import {
 import { Link2, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {useAccount} from 'wagmi';
+import axios from 'axios';
+import { toast } from 'sonner';
 
-const tasks = [
-  {
-    id: 1,
-    taskName: 'Follow on Twitter',
-    xpReward: 50,
-    description: 'Follow our official Twitter account and retweet the pinned post',
-  },
-  {
-    id: 2,
-    taskName: 'Join Discord',
-    xpReward: 100,
-    description: 'Join our Discord server and introduce yourself in the welcome channel',
-  },
-  {
-    id: 3,
-    taskName: 'Complete Profile',
-    xpReward: 75,
-    description: 'Fill out your profile information including bio and social links',
-  },
-  {
-    id: 4,
-    taskName: 'Refer a Friend',
-    xpReward: 200,
-    description: 'Invite a friend to join the platform using your referral link',
-  },
-  {
-    id: 5,
-    taskName: 'Create Content',
-    xpReward: 150,
-    description: 'Create and share content about the platform on social media',
-  },
-  {
-    id: 6,
-    taskName: 'Community Contribution',
-    xpReward: 250,
-    description: 'Help other members in the Discord or write a guide',
-  },
-];
+
+interface Task{
+  id:number,
+  title:string,
+  xp:number,
+  description:string
+}
 
 export default function Tasks() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<typeof tasks[0] | null>(null);
   const [proofLink, setProofLink] = useState('');
   const [proofDescription, setProofDescription] = useState('');
-  const { isConnected } = useAccount();
+  const { isConnected,address } = useAccount();
   const router = useRouter();
+  const [tasks, setTasks] = useState<Task[]>([])
   
   useEffect(() => {
     if (!isConnected) {
@@ -74,11 +46,47 @@ export default function Tasks() {
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = () => {
-    console.log('Submitting proof:', { task: selectedTask, proofLink, proofDescription });
-    setIsDialogOpen(false);
-    setProofLink('');
-    setProofDescription('');
+  const getTasks = async()=>{
+    try {
+      const res = await axios.post("/api/user/tasks",{walletAddress:address});
+      if(res.status==200){
+        toast.success("tasks fetched successfully");
+        console.log(res)
+        setTasks(res.data.tasks);
+      }
+    } catch (error) {
+      console.log(error)
+      toast.error("failed to fetch tasks try again");
+    }
+  }
+
+  useEffect(()=>{
+    getTasks();
+  },[]);
+
+  const handleSubmit = async() => {
+    try {
+      console.log('Submitting proof:', { task: selectedTask, proofLink, proofDescription });
+      if(!selectedTask || !proofLink ||!proofDescription){
+        toast.error("Please fill in all required fields");
+        return;
+      }
+      const res = await axios.post("/user",{
+        taskId:selectedTask.id,
+        walletAddress:address,
+        submissionLink:proofLink,
+        submissionDescription:proofDescription
+      })
+      if(res.status == 200){
+        toast.success("Proof submitted successfully");
+        setIsDialogOpen(false);
+        setProofLink('');
+        setProofDescription('');
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error("failed to submit proof try again");
+    }
   };
 
   return (
@@ -92,8 +100,8 @@ export default function Tasks() {
         {tasks.map((task) => (
           <TaskCard
             key={task.id}
-            taskName={task.taskName}
-            xpReward={task.xpReward}
+            taskName={task.title}
+            xpReward={task.xp}
             description={task.description}
             onSubmit={() => handleSubmitProof(task)}
           />
@@ -105,7 +113,7 @@ export default function Tasks() {
           <DialogHeader>
             <DialogTitle>Submit Proof</DialogTitle>
             <DialogDescription className="text-gray-400">
-              {selectedTask?.taskName} - {selectedTask?.xpReward} XP
+              {selectedTask?.title} - {selectedTask?.xp} XP
             </DialogDescription>
           </DialogHeader>
 

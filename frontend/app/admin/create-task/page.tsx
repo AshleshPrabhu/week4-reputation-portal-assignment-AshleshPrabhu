@@ -23,12 +23,19 @@ interface Task{
 
 export default function CreateTask() {
     const [hasTimedOut, setHasTimedOut] = useState(false);
+    const [taskForm, setTaskForm] = useState({
+        title: '',
+        description: '',
+        xp: '',
+    });
+    const [tasks, setTasks] = useState<Task[]>([]);
+    
     const chainId = useChainId();
     const router = useRouter();
     const {isConnected,address}=useAccount();
+    
     if(!isConnected){
         router.push("/");
-        return null;
     }
     useEffect(() => {
     const timer = setTimeout(() => {
@@ -36,6 +43,22 @@ export default function CreateTask() {
     }, 10000); 
 
     return () => clearTimeout(timer);
+    }, []);
+
+    useEffect(() => {
+        const getTasks = async () => {
+            try {
+                const res = await axios.get("/api/admin/task");
+                console.log("tasks",res);
+                setTasks(res?.data?.task || []);
+                toast.success("tasks fetched successfully");
+            } catch (error) {
+                toast.error("failed to fetch tasks");
+                console.log(error);
+            }
+        };
+
+        getTasks();
     }, []);
 
     const {data:contractData,isLoading,error,isError}=useReadContract({
@@ -61,7 +84,11 @@ export default function CreateTask() {
                     <p className="text-xs mt-2">Contract: {CONTRACT_ADDRESS}</p>
                     <p className="text-xs">Chain: Sepolia ({chainId})</p>
                     <button 
-                        onClick={() => window.location.reload()} 
+                        onClick={() => {
+                            if (typeof window !== 'undefined') {
+                                window.location.reload();
+                            }
+                        }} 
                         className="mt-4 px-4 py-2 bg-yellow-600 text-black rounded hover:bg-yellow-500"
                     >
                     Retry
@@ -111,16 +138,7 @@ export default function CreateTask() {
     if(!isAdmin){
         toast.error("You dont have permission to view the page");
         router.push("/");
-        return null;
     }
-
-    const [taskForm, setTaskForm] = useState({
-        title: '',
-        description: '',
-        xp: '',
-    });
-
-    const [tasks, setTasks] = useState<Task[]>([]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -129,22 +147,6 @@ export default function CreateTask() {
         [name]: value
         }));
     };
-
-    useEffect(() => {
-        const getTasks = async () => {
-            try {
-                const res = await axios.get("/api/admin/task");
-                console.log("tasks",res);
-                setTasks(res?.data?.task || []);
-                toast.success("tasks fetched successfully");
-            } catch (error) {
-                toast.error("failed to fetch tasks");
-                console.log(error);
-            }
-        };
-
-        getTasks();
-    }, []);
 
     const handleSubmit = async(e: React.FormEvent) => {
         try {
