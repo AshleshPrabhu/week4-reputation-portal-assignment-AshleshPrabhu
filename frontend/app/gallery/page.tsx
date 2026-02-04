@@ -1,7 +1,7 @@
 'use client';
 
 import NFTCard from '@/components/NFTCard';
-import { ABI, CONTRACT_ADDRESS } from '@/lib/contract';
+import { ABI, CONTRACT_ADDRESS, NFT_ABI } from '@/lib/contract';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {useAccount, useChainId, useReadContract} from 'wagmi'
@@ -11,6 +11,86 @@ export default function Gallery() {
   const chainId = useChainId();
   const router = useRouter();
   const [hasTimedOut, setHasTimedOut] = useState(false);
+  
+  const { data: contractData, isLoading, error, isError } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: ABI,
+    functionName: "getUserInfo",
+    args: [address],
+    query: { 
+      enabled: !!address && isConnected,
+      retry: 3,
+      retryDelay: 1000,
+    },
+  });
+
+  const { data: silverNFT } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: ABI,
+    functionName: "silverNFT",
+    query: {
+      enabled: !!address && isConnected && contractData && (contractData as any)[2],
+    },
+  });
+
+  const { data: goldNFT } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: ABI,
+    functionName: "goldNFT", 
+    query: {
+      enabled: !!address && isConnected && contractData && (contractData as any)[3],
+    },
+  });
+    const hasSilver = contractData ? (contractData as any)[2] : false;
+    const hasGold = contractData ? (contractData as any)[3] : false;
+
+  const { data: silverTokenURI } = useReadContract({
+    address: silverNFT as `0x${string}`,
+    abi: NFT_ABI,
+    functionName: "tokenURI",
+    args: [BigInt(1)],
+    query: { enabled: !!silverNFT && hasSilver },
+  });
+
+  const { data: goldTokenURI } = useReadContract({
+    address: goldNFT as `0x${string}`,
+    abi: NFT_ABI,
+    functionName: "tokenURI",
+    args: [BigInt(1)],
+    query: { enabled: !!goldNFT && hasGold },
+  });
+
+  function ipfsToHttp(uri: string) {
+    return uri.replace(
+      "ipfs://",
+      "https://gateway.pinata.cloud/ipfs/"
+    );
+  }
+
+  const [silverImage, setSilverImage] = useState("");
+  const [goldImage, setGoldImage] = useState("");
+
+  useEffect(() => {
+    async function loadNFT() {
+      if (silverTokenURI) {
+        const meta = await fetch(ipfsToHttp(silverTokenURI as string)).then(r =>
+          r.json()
+        );
+        setSilverImage(ipfsToHttp(meta.image));
+      }
+
+      if (goldTokenURI) {
+        const meta = await fetch(ipfsToHttp(goldTokenURI as string)).then(r =>
+          r.json()
+        );
+        setGoldImage(ipfsToHttp(meta.image));
+      }
+    }
+
+    loadNFT();
+  }, [silverTokenURI, goldTokenURI]);
+
+
   
   useEffect(() => {
     if (!isConnected) {
@@ -25,18 +105,6 @@ export default function Gallery() {
 
     return () => clearTimeout(timer);
   }, []);
-  
-  const { data: contractData, isLoading, error, isError } = useReadContract({
-    address: CONTRACT_ADDRESS,
-    abi: ABI,
-    functionName: "getUserInfo",
-    args: [address],
-    query: { 
-      enabled: !!address,
-      retry: 3,
-      retryDelay: 1000,
-    },
-  });
     
   console.log('Contract data:', contractData);
   console.log('Loading:', isLoading);
@@ -101,23 +169,7 @@ export default function Gallery() {
       </main>
     );
   } 
-  const hasSilver = contractData ? (contractData as any)[2] : false;
-  const hasGold = contractData ? (contractData as any)[3] : false;
-  let silverNFT;
-  let goldNFT;
-  if(hasSilver){
-    const { data } = useReadContract({
-      functionName: "silverNFT",
-    });
-    silverNFT = data;  
-  }
-
-  if(hasGold){
-    const { data } = useReadContract({
-      functionName: "goldNFT",
-    });
-    goldNFT = data;
-  }
+  
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -127,26 +179,24 @@ export default function Gallery() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
-          {
-            hasSilver && (
-              <NFTCard
-                key={0}
-                tier={'Silver'}
-                tokenId={'0'}
-                imageUrl={`https://testnets.opensea.io/assets/sepolia/${silverNFT}/1`}
-              />
-            )
-          }
-          {
-            hasGold && (
-              <NFTCard
-                key={1}
-                tier={'Gold'}
-                tokenId={'1'}
-                imageUrl = {`https://testnets.opensea.io/assets/sepolia/${goldNFT}/1`}
-              />
-            )
-          }
+          {hasSilver && (
+            <NFTCard
+              tier="Silver"
+              tokenId="1"
+              imageUrl={silverImage}
+              marketplaceUrl={`https://sepolia.etherscan.io/token/${silverNFT}`}
+            />
+          )}
+
+          {hasGold && (
+            <NFTCard
+              tier="Gold"
+              tokenId="1"
+              imageUrl={goldImage}
+              marketplaceUrl={`https://sepolia.etherscan.io/token/${goldNFT}`}
+            />
+          )}
+
       </div>
 
       {(!hasGold && !hasSilver) && (

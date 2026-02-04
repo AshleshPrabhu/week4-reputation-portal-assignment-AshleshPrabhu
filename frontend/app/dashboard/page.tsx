@@ -4,12 +4,15 @@ import { Button } from '@/components/ui/button';
 import TierBadge from '@/components/TierBadge';
 import { User, CheckCircle, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useAccount, useReadContract, useChainId } from 'wagmi';
+import { useAccount, useReadContract, useChainId, useWriteContract } from 'wagmi';
 import { useEffect, useState } from 'react';
 import {CONTRACT_ADDRESS, ABI} from "@/lib/contract"
+import { toast } from 'sonner';
 
 export default function Dashboard() {
   const { isConnected, address } = useAccount();
+  const { writeContractAsync, isPending } = useWriteContract();
+
   const chainId = useChainId();
   const router = useRouter();
   const [hasTimedOut, setHasTimedOut] = useState(false);
@@ -28,7 +31,7 @@ export default function Dashboard() {
     return () => clearTimeout(timer);
   }, []);
 
-  const { data: contractData, isLoading, error, isError } = useReadContract({
+  const { data: contractData, isLoading, error, isError,refetch } = useReadContract({
     address: CONTRACT_ADDRESS,
     abi: ABI,
     functionName: "getUserInfo",
@@ -143,6 +146,31 @@ export default function Dashboard() {
     Gold: 0,
   };
 
+  const handleMint = async () => {
+  try {
+    if (!address) return;
+
+    await writeContractAsync({
+      address: CONTRACT_ADDRESS,
+      abi: ABI,
+      functionName: "mintNFT",
+    });
+    await refetch();
+    toast.success("NFT Minted Successfully!");
+  } catch (err: any) {
+    console.log("Mint Error:", err);
+
+    if (err?.message?.includes("TierTooLow")) {
+      toast.error("Not enough XP to mint yet.");
+    } else if (err?.message?.includes("AlreadyMinted")) {
+      toast.error("You already minted this tier NFT.");
+    } else {
+      toast.error("Mint failed. Check wallet + gas.");
+    }
+  }
+};
+
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="text-3xl font-bold text-white mb-8">Member Dashboard</h1>
@@ -243,11 +271,13 @@ export default function Dashboard() {
                 {userData.tier == "Bronze"?"None":`${userData.tier} Identity`}
               </p>
               <Button
-                disabled={!userData.isEligible}
+                disabled={isPending}
+                onClick={handleMint}
                 className="w-full bg-white text-black hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Mint NFT
+                {isPending ? "Minting..." : "Mint NFT"}
               </Button>
+
             </div>
 
             <div className="text-xs text-gray-500 space-y-1">

@@ -581,3 +581,13 @@ export const ABI =
 		"type": "function"
 	}
 ]
+
+export const NFT_ABI = [
+	{
+		name: "tokenURI",
+		type: "function",
+		stateMutability: "view",
+		inputs: [{ name: "tokenId", type: "uint256" }],
+		outputs: [{ type: "string" }],
+	},
+];

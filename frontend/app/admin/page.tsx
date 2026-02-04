@@ -11,7 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { CheckCircle, XCircle, ExternalLink, Plus } from 'lucide-react';
-import { useAccount, useChainId, useReadContract } from 'wagmi';
+import { useAccount, useChainId, useReadContract, useWriteContract } from 'wagmi';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ABI, CONTRACT_ADDRESS } from '@/lib/contract';
@@ -65,7 +65,8 @@ interface Submission{
   submissionLink:string,
   submissionDescription:string,
   status:string,
-  submittedAt:string
+  submittedAt:string,
+  walletAddress:string
 }
 
 export default function Admin() {
@@ -75,7 +76,7 @@ export default function Admin() {
   const chainId = useChainId();
   const router = useRouter();
   const {isConnected,address}=useAccount();
-  
+  const {writeContractAsync} = useWriteContract();
   const {data:contractData,isLoading,error,isError}=useReadContract({
     address:CONTRACT_ADDRESS,
     abi:ABI,
@@ -189,10 +190,22 @@ export default function Admin() {
     return null;
   }
 
+  const awardXP =async(user: string, xp: number) =>{
+    try {
+      await writeContractAsync({
+        address: CONTRACT_ADDRESS,
+        abi: ABI,
+        functionName: "addXP",
+        args: [user, BigInt(xp)],
+      });
+    } catch (error) {
+      console.log(error)
+    }
+  }
 
 
 
-  const handleApprove = async(id: number) => {
+  const handleApprove = async(id: number,address:string,xp:number) => {
     try {
       const res = await axios.post("/api/admin/judge",{
         id,
@@ -200,8 +213,8 @@ export default function Admin() {
       })
       if(res.status==200){
         toast.success("Submission approved successfully");
+        await awardXP(address,xp);
         getSubmissions();
-        // add xp here
       }
   
     } catch (error) {
@@ -210,7 +223,7 @@ export default function Admin() {
     }
   };
 
-  const handleReject = async(id: number) => {
+  const handleReject = async(id: number,address:string,xp:number) => {
     try {
       const res = await axios.post("/api/admin/judge",{
         id,
@@ -218,10 +231,9 @@ export default function Admin() {
       });
       if(res.status==200){
         toast.success("submission rejected successfully");
+        await awardXP(address,xp)
         getSubmissions();
       }
-
-      // xp thing handle here
       
     } catch (error) {
       console.log(error);
@@ -302,7 +314,7 @@ export default function Admin() {
                     <div className="flex items-center justify-end space-x-2">
                       <Button
                         size="sm"
-                        onClick={() => handleApprove(proof.id)}
+                        onClick={() => handleApprove(proof.id,proof.walletAddress,proof.task.xp)}
                         className="bg-green-900 hover:bg-green-800 text-green-100 border border-green-700"
                       >
                         <CheckCircle className="w-4 h-4 mr-1" />
@@ -310,7 +322,7 @@ export default function Admin() {
                       </Button>
                       <Button
                         size="sm"
-                        onClick={() => handleReject(proof.id)}
+                        onClick={() => handleReject(proof.id,proof.walletAddress,proof.task.xp)}
                         variant="outline"
                         className="border-red-900 text-red-400 hover:bg-red-950"
                       >

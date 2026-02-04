@@ -1,14 +1,17 @@
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import TierBadge from './TierBadge';
+import Link from 'next/link';
 
 interface NFTCardProps {
-  tier: 'Bronze' | 'Silver' | 'Gold';
+  tier: "Bronze" | "Silver" | "Gold";
   tokenId: string;
-  imageUrl?: string;
+  imageUrl: string;
+  marketplaceUrl: string;
 }
 
-export default function NFTCard({ tier, tokenId, imageUrl }: NFTCardProps) {
+
+export default function NFTCard({ tier, tokenId, imageUrl,marketplaceUrl }: NFTCardProps) {
   return (
     <div className="bg-gray-950 border border-gray-800 rounded-lg overflow-hidden hover:border-gray-700 transition-colors">
       <div className="aspect-square bg-gray-900 flex items-center justify-center">
@@ -26,12 +29,14 @@ export default function NFTCard({ tier, tokenId, imageUrl }: NFTCardProps) {
           <TierBadge tier={tier} size="sm" />
           <span className="text-gray-500 text-sm">#{tokenId}</span>
         </div>
-        <Button
+        <Link
           className="w-full bg-gray-800 hover:bg-gray-700 text-white border border-gray-700 flex items-center justify-center space-x-2"
+          href={marketplaceUrl}
+          target='_blank'
         >
-          <span>View on OpenSea</span>
+          <span>View on NFT explorer</span>
           <ExternalLink className="w-4 h-4" />
-        </Button>
+        </Link>
       </div>
     </div>
   );

@@ -58,6 +58,7 @@ export default function Submissions() {
 
     useEffect(() => {
         if (!isConnected) {
+            setSubmissions([]); 
             router.push('/');
         }
     }, [isConnected, router]);
@@ -78,7 +79,7 @@ export default function Submissions() {
                     xpReward: element.xp,
                     submittedAt: element.submittedAt,
                 }));
-                setSubmissions(prev => [...prev, ...newSubmissions]);
+                setSubmissions(newSubmissions); // Replace instead of append
                 toast.success("fetched submissions successfuly");
             }
             
@@ -89,8 +90,10 @@ export default function Submissions() {
     }
 
     useEffect(()=>{
-        getSubmissions();
-    },[])
+        if(isConnected && address){
+            getSubmissions();
+        }
+    },[isConnected, address])
 
 
     const filteredSubmissions = submissions.filter((submission) => {
