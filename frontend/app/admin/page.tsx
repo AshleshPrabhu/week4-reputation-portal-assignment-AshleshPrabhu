@@ -73,6 +73,7 @@ export default function Admin() {
   const [hasTimedOut, setHasTimedOut] = useState(false);
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [isLoadingSubmissions, setIsLoadingSubmissions] = useState(false);
+  const [processingSubmissions, setProcessingSubmissions] = useState<Set<number>>(new Set());
   const chainId = useChainId();
   const router = useRouter();
   const {isConnected,address}=useAccount();
@@ -206,6 +207,7 @@ export default function Admin() {
 
 
   const handleApprove = async(id: number,address:string,xp:number) => {
+    setProcessingSubmissions(prev => new Set(Array.from(prev).concat(id)));
     try {
       const res = await axios.post("/api/admin/judge",{
         id,
@@ -220,10 +222,17 @@ export default function Admin() {
     } catch (error) {
       console.log(error);
       toast.error("error when approving submission");
+    } finally {
+      setProcessingSubmissions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
     }
   };
 
   const handleReject = async(id: number,address:string,xp:number) => {
+    setProcessingSubmissions(prev => new Set(Array.from(prev).concat(id)));
     try {
       const res = await axios.post("/api/admin/judge",{
         id,
@@ -239,6 +248,12 @@ export default function Admin() {
       console.log(error);
       toast.error("failed to reject the submission");
       
+    } finally {
+      setProcessingSubmissions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
     }
   };
 
@@ -315,19 +330,21 @@ export default function Admin() {
                       <Button
                         size="sm"
                         onClick={() => handleApprove(proof.id,proof.walletAddress,proof.task.xp)}
-                        className="bg-green-900 hover:bg-green-800 text-green-100 border border-green-700"
+                        disabled={processingSubmissions.has(proof.id)}
+                        className="bg-green-900 hover:bg-green-800 text-green-100 border border-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <CheckCircle className="w-4 h-4 mr-1" />
-                        Approve
+                        {processingSubmissions.has(proof.id) ? 'Processing...' : 'Approve'}
                       </Button>
                       <Button
                         size="sm"
                         onClick={() => handleReject(proof.id,proof.walletAddress,proof.task.xp)}
+                        disabled={processingSubmissions.has(proof.id)}
                         variant="outline"
-                        className="border-red-900 text-red-400 hover:bg-red-950"
+                        className="border-red-900 text-red-400 hover:bg-red-950 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <XCircle className="w-4 h-4 mr-1" />
-                        Reject
+                        {processingSubmissions.has(proof.id) ? 'Processing...' : 'Reject'}
                       </Button>
                     </div>
                   </TableCell>

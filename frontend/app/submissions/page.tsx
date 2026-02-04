@@ -53,6 +53,7 @@ export default function Submissions() {
     const [statusFilter, setStatusFilter] = useState('all');
     const [tierFilter, setTierFilter] = useState('all');
     const [submissions, setSubmissions] = useState<Submission[]>([]);
+    const [isLoadingSubmissions, setIsLoadingSubmissions] = useState(false);
     const { isConnected,address } = useAccount();
     const router = useRouter();
 
@@ -183,6 +184,11 @@ export default function Submissions() {
             </div>
         </div>
 
+        {isLoadingSubmissions ? (
+            <div className="flex justify-center items-center py-12">
+                <p className="text-gray-400">Loading submissions...</p>
+            </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filteredSubmissions.map((submission) => (
             <Card key={submission.id} className="bg-gray-950 border-gray-800 p-6">
@@ -240,8 +246,9 @@ export default function Submissions() {
             </Card>
             ))}
         </div>
+        )}
 
-        {filteredSubmissions.length === 0 && (
+        {!isLoadingSubmissions && filteredSubmissions.length === 0 && (
             <div className="bg-gray-950 border border-gray-800 rounded-lg p-12 text-center">
             <AlertCircle className="w-16 h-16 text-gray-700 mx-auto mb-4" />
             <p className="text-gray-500">No submissions found matching your filters</p>

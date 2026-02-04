@@ -11,6 +11,7 @@ export default function Gallery() {
   const chainId = useChainId();
   const router = useRouter();
   const [hasTimedOut, setHasTimedOut] = useState(false);
+  const [isLoadingNFTs, setIsLoadingNFTs] = useState(false);
   
   const { data: contractData, isLoading, error, isError } = useReadContract({
     address: CONTRACT_ADDRESS,
@@ -178,6 +179,11 @@ export default function Gallery() {
         <p className="text-gray-400">Browse all minted identity NFTs</p>
       </div>
 
+      {isLoadingNFTs ? (
+        <div className="flex justify-center items-center py-12">
+          <p className="text-gray-400">Loading NFTs...</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
           {hasSilver && (
             <NFTCard
@@ -198,10 +204,10 @@ export default function Gallery() {
           )}
 
       </div>
+      )}
 
-      {(!hasGold && !hasSilver) && (
+      {!isLoadingNFTs && (!hasGold && !hasSilver) && (
         <div className="bg-gray-950 border border-gray-800 rounded-lg p-12 text-center">
-          {/* <Image className="w-16 h-16 text-gray-700 mx-auto mb-4" /> */}
           <p className="text-gray-500">No NFTs minted yet</p>
         </div>
       )}

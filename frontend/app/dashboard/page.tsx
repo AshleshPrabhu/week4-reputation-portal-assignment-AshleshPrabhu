@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 export default function Dashboard() {
   const { isConnected, address } = useAccount();
   const { writeContractAsync, isPending } = useWriteContract();
+  const [isMinting, setIsMinting] = useState(false);
 
   const chainId = useChainId();
   const router = useRouter();
@@ -147,6 +148,7 @@ export default function Dashboard() {
   };
 
   const handleMint = async () => {
+  setIsMinting(true);
   try {
     if (!address) return;
 
@@ -167,6 +169,8 @@ export default function Dashboard() {
     } else {
       toast.error("Mint failed. Check wallet + gas.");
     }
+  } finally {
+    setIsMinting(false);
   }
 };
 
@@ -271,11 +275,11 @@ export default function Dashboard() {
                 {userData.tier == "Bronze"?"None":`${userData.tier} Identity`}
               </p>
               <Button
-                disabled={isPending}
+                disabled={isPending || isMinting }
                 onClick={handleMint}
                 className="w-full bg-white text-black hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isPending ? "Minting..." : "Mint NFT"}
+                {isPending || isMinting ? "Minting..." : "Mint NFT"}
               </Button>
 
             </div>

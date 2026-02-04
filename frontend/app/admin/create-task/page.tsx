@@ -29,6 +29,8 @@ export default function CreateTask() {
         xp: '',
     });
     const [tasks, setTasks] = useState<Task[]>([]);
+    const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+    const [isCreatingTask, setIsCreatingTask] = useState(false);
     
     const chainId = useChainId();
     const router = useRouter();
@@ -47,6 +49,7 @@ export default function CreateTask() {
 
     useEffect(() => {
         const getTasks = async () => {
+            setIsLoadingTasks(true);
             try {
                 const res = await axios.get("/api/admin/task");
                 console.log("tasks",res);
@@ -55,6 +58,8 @@ export default function CreateTask() {
             } catch (error) {
                 toast.error("failed to fetch tasks");
                 console.log(error);
+            } finally {
+                setIsLoadingTasks(false);
             }
         };
 
@@ -149,6 +154,7 @@ export default function CreateTask() {
     };
 
     const handleSubmit = async(e: React.FormEvent) => {
+        setIsCreatingTask(true);
         try {
             e.preventDefault();
             if(!taskForm.title || !taskForm.description ||!taskForm.xp){
@@ -173,11 +179,13 @@ export default function CreateTask() {
             }
             setTasks([...tasks, newTask]);
             setTaskForm({ title: '', description: '', xp: '' });
+            toast.success("Task created successfully");
         } catch (error) {
             toast.error("failed to create , please try again");
             console.log(error);
+        } finally {
+            setIsCreatingTask(false);
         }
-        
     };
 
     return (
@@ -204,6 +212,7 @@ export default function CreateTask() {
                     name="title"
                     value={taskForm.title}
                     onChange={handleInputChange}
+                    disabled={isCreatingTask}
                     placeholder="Enter task title..."
                     className="bg-gray-900 border-gray-700 text-white placeholder:text-gray-500"
                     required
@@ -219,6 +228,7 @@ export default function CreateTask() {
                     name="description"
                     value={taskForm.description}
                     onChange={handleInputChange}
+                    disabled={isCreatingTask}
                     placeholder="Describe what users need to do..."
                     rows={4}
                     className="bg-gray-900 border-gray-700 text-white placeholder:text-gray-500 resize-none"
@@ -238,6 +248,7 @@ export default function CreateTask() {
                     max="1000"
                     value={taskForm.xp}
                     onChange={handleInputChange}
+                    disabled={isCreatingTask}
                     placeholder="Enter XP amount..."
                     className="bg-gray-900 border-gray-700 text-white placeholder:text-gray-500"
                     required
@@ -246,10 +257,11 @@ export default function CreateTask() {
 
                 <Button
                 type="submit"
-                className="w-full bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center space-x-2"
+                disabled={isCreatingTask}
+                className="w-full bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                 <Save className="w-4 h-4" />
-                <span>Create Task</span>
+                <span>{isCreatingTask ? 'Creating...' : 'Create Task'}</span>
                 </Button>
             </form>
             </div>
@@ -257,6 +269,11 @@ export default function CreateTask() {
             <div className="bg-gray-950 border border-gray-800 rounded-lg p-6">
             <h2 className="text-xl font-semibold text-white mb-6">Existing Tasks ({tasks.length})</h2>
             
+            {isLoadingTasks ? (
+                <div className="flex justify-center items-center py-8">
+                    <p className="text-gray-400">Loading tasks...</p>
+                </div>
+            ) : (
             <div className="space-y-4 max-h-[500px] overflow-y-auto">
                 {tasks.map((task) => (
                 <Card key={task.id} className="bg-gray-900 border-gray-700 p-4">
@@ -273,8 +290,9 @@ export default function CreateTask() {
                 </Card>
                 ))}
             </div>
+            )}
             
-            {tasks.length === 0 && (
+            {!isLoadingTasks && tasks.length === 0 && (
                 <div className="text-center py-8">
                 <p className="text-gray-500">No tasks created yet</p>
                 </div>

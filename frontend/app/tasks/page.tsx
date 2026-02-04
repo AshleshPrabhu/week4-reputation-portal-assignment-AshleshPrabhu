@@ -31,6 +31,8 @@ export default function Tasks() {
   const [selectedTask, setSelectedTask] = useState<typeof tasks[0] | null>(null);
   const [proofLink, setProofLink] = useState('');
   const [proofDescription, setProofDescription] = useState('');
+  const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const [isSubmittingProof, setIsSubmittingProof] = useState(false);
   const { isConnected,address } = useAccount();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([])
@@ -47,6 +49,7 @@ export default function Tasks() {
   };
 
   const getTasks = async()=>{
+    setIsLoadingTasks(true);
     try {
       const res = await axios.post("/api/user/tasks",{walletAddress:address});
       if(res.status==200){
@@ -57,6 +60,8 @@ export default function Tasks() {
     } catch (error) {
       console.log(error)
       toast.error("failed to fetch tasks try again");
+    } finally {
+      setIsLoadingTasks(false);
     }
   }
 
@@ -65,6 +70,7 @@ export default function Tasks() {
   },[]);
 
   const handleSubmit = async() => {
+    setIsSubmittingProof(true);
     try {
       console.log('Submitting proof:', { task: selectedTask, proofLink, proofDescription });
       if(!selectedTask || !proofLink ||!proofDescription){
@@ -86,6 +92,8 @@ export default function Tasks() {
     } catch (error) {
       console.log(error);
       toast.error("failed to submit proof try again");
+    } finally {
+      setIsSubmittingProof(false);
     }
   };
 
@@ -96,6 +104,11 @@ export default function Tasks() {
         <p className="text-gray-400">Complete tasks to earn XP and progress through tiers</p>
       </div>
 
+      {isLoadingTasks ? (
+        <div className="flex justify-center items-center py-12">
+          <p className="text-gray-400">Loading tasks...</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {tasks.map((task) => (
           <TaskCard
@@ -107,6 +120,13 @@ export default function Tasks() {
           />
         ))}
       </div>
+      )}
+
+      {!isLoadingTasks && tasks.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-gray-500">No tasks available</p>
+        </div>
+      )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="bg-gray-950 border-gray-800 text-white">
@@ -127,6 +147,7 @@ export default function Tasks() {
                 placeholder="https://twitter.com/..."
                 value={proofLink}
                 onChange={(e) => setProofLink(e.target.value)}
+                disabled={isSubmittingProof}
                 className="bg-gray-900 border-gray-800 text-white"
               />
             </div>
@@ -139,6 +160,7 @@ export default function Tasks() {
                 placeholder="Add any additional details..."
                 value={proofDescription}
                 onChange={(e) => setProofDescription(e.target.value)}
+                disabled={isSubmittingProof}
                 className="bg-gray-900 border-gray-800 text-white"
                 rows={3}
               />
@@ -146,10 +168,11 @@ export default function Tasks() {
 
             <Button
               onClick={handleSubmit}
-              className="w-full bg-white text-black hover:bg-gray-200 flex items-center justify-center space-x-2"
+              disabled={isSubmittingProof || !proofLink.trim()}
+              className="w-full bg-white text-black hover:bg-gray-200 flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
-              <span>Submit Proof</span>
+              <span>{isSubmittingProof ? 'Submitting...' : 'Submit Proof'}</span>
             </Button>
           </div>
         </DialogContent>
