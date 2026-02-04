@@ -34,7 +34,6 @@ type Submission = {
     status: string;
     xpReward: number;
     submittedAt: string;
-    tier: string;
 };
 
 type SubmissionElement = {
@@ -53,10 +52,8 @@ export default function Submissions() {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [tierFilter, setTierFilter] = useState('all');
-    const walletAddress = "";
-    const tier = ""
     const [submissions, setSubmissions] = useState<Submission[]>([]);
-    const { isConnected } = useAccount();
+    const { isConnected,address } = useAccount();
     const router = useRouter();
 
     useEffect(() => {
@@ -67,20 +64,19 @@ export default function Submissions() {
 
     const getSubmissions = async()=>{
         try {
-            const res = await axios.post("/api/user/submissions",{walletAddress});
+            const res = await axios.post("/api/user/submissions",{walletAddress:address});
             if(res.status == 200){
                 console.log("user submissions",res.data.submissions);
                 const submissionsArr: SubmissionElement[] = res.data.submissions;
                 const newSubmissions: Submission[] = submissionsArr.map((element: SubmissionElement) => ({
                     id: element.id,
                     taskTitle: element.task.title,
-                    walletAddress,
+                    walletAddress:address as string,
                     submissionLink: element.submissionLink,
                     submissionDescription: element.submissionDescription || "",
                     status: element.status,
                     xpReward: element.xp,
                     submittedAt: element.submittedAt,
-                    tier: tier
                 }));
                 setSubmissions(prev => [...prev, ...newSubmissions]);
                 toast.success("fetched submissions successfuly");
@@ -103,9 +99,9 @@ export default function Submissions() {
         submission.walletAddress.toLowerCase().includes(searchTerm.toLowerCase());
         
         const matchesStatus = statusFilter === 'all' || submission.status.toLowerCase() === statusFilter;
-        const matchesTier = tierFilter === 'all' || submission.tier.toLowerCase() === tierFilter;
+        // const matchesTier = tierFilter === 'all' || submission.tier.toLowerCase() === tierFilter;
 
-        return matchesSearch && matchesStatus && matchesTier;
+        return matchesSearch && matchesStatus ;
     });
 
     const getStatusIcon = (status: string) => {
@@ -195,7 +191,7 @@ export default function Submissions() {
                     <span>{submission.status}</span>
                     </div>
                 </div>
-                <TierBadge tier={submission.tier as "Bronze" | "Silver" |"Gold"} size="sm" />
+                {/* <TierBadge tier={submission.tier as "Bronze" | "Silver" |"Gold"} size="sm" /> */}
                 </div>
 
                 <div className="space-y-3">

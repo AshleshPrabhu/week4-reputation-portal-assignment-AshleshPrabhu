@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ABI, CONTRACT_ADDRESS } from '@/lib/contract';
 import { toast } from 'sonner';
+import axios from 'axios';
 
 const pendingProofs = [
   {
@@ -52,34 +53,77 @@ const pendingProofs = [
   },
 ];
 
+interface Submission{
+  id:number,
+  taskId:number,
+  task:{
+    id:number,
+    title:string,
+    description:string,
+    xp:number
+  },
+  submissionLink:string,
+  submissionDescription:string,
+  status:string,
+  submittedAt:string
+}
+
 export default function Admin() {
   const [hasTimedOut, setHasTimedOut] = useState(false);
+  const [submissions, setSubmissions] = useState<Submission[]>([])
+  const [isLoadingSubmissions, setIsLoadingSubmissions] = useState(false);
   const chainId = useChainId();
   const router = useRouter();
   const {isConnected,address}=useAccount();
-  if(!isConnected){
-    router.push("/");
-    return null;
-  }
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setHasTimedOut(true);
-    }, 10000); 
-
-    return () => clearTimeout(timer);
-  }, []);
-
+  
   const {data:contractData,isLoading,error,isError}=useReadContract({
     address:CONTRACT_ADDRESS,
     abi:ABI,
     functionName:'isValidator',
     args:[address],
     query: { 
-      enabled: !!address,
+      enabled: !!address && isConnected,
       retry: 3,
       retryDelay: 1000,
     },
   })
+
+  const getSubmissions = async()=>{
+    setIsLoadingSubmissions(true);
+    try {
+      const res = await axios.get("/api/admin");
+      if(res.status==200){
+        toast.success("fetched submissions successfully");
+        setSubmissions(res.data.submissions)
+      }
+    } catch (error) {
+      console.log(error)
+      toast.error("error when fetching submissions");
+    } finally {
+      setIsLoadingSubmissions(false);
+    }
+  }
+
+  useEffect(() => {
+    if(!isConnected){
+      router.push("/");
+      return;
+    }
+  }, [isConnected, router]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setHasTimedOut(true);
+    }, 10000); 
+    
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(()=>{
+    if(contractData && !isLoading && !isError && isConnected){
+      getSubmissions();
+    }
+  },[contractData,isError,isLoading,isConnected])
 
   if (!isConnected) return null;
   
@@ -147,12 +191,43 @@ export default function Admin() {
 
 
 
-  const handleApprove = (id: number) => {
-    console.log('Approving proof:', id);
+
+  const handleApprove = async(id: number) => {
+    try {
+      const res = await axios.post("/api/admin/judge",{
+        id,
+        status:'Approved'
+      })
+      if(res.status==200){
+        toast.success("Submission approved successfully");
+        getSubmissions();
+        // add xp here
+      }
+  
+    } catch (error) {
+      console.log(error);
+      toast.error("error when approving submission");
+    }
   };
 
-  const handleReject = (id: number) => {
-    console.log('Rejecting proof:', id);
+  const handleReject = async(id: number) => {
+    try {
+      const res = await axios.post("/api/admin/judge",{
+        id,
+        status:'Rejected'
+      });
+      if(res.status==200){
+        toast.success("submission rejected successfully");
+        getSubmissions();
+      }
+
+      // xp thing handle here
+      
+    } catch (error) {
+      console.log(error);
+      toast.error("failed to reject the submission");
+      
+    }
   };
 
   return (
@@ -178,6 +253,11 @@ export default function Admin() {
         </div>
 
         <div className="overflow-x-auto">
+          {isLoadingSubmissions ? (
+            <div className="p-12 text-center">
+              <p className="text-gray-400">Loading submissions...</p>
+            </div>
+          ) : (
           <Table>
             <TableHeader>
               <TableRow className="border-gray-800 hover:bg-transparent">
@@ -190,33 +270,33 @@ export default function Admin() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pendingProofs.map((proof) => (
+              {submissions.map((proof) => (
                 <TableRow
                   key={proof.id}
                   className="border-gray-800 hover:bg-gray-900/50"
                 >
                   <TableCell className="font-mono text-sm text-gray-300">
-                    {proof.userAddress.slice(0, 6)}...{proof.userAddress.slice(-4)}
+                    {address?.slice(0, 6)}...{address?.slice(-4)}
                   </TableCell>
-                  <TableCell className="text-white font-medium">{proof.task}</TableCell>
+                  <TableCell className="text-white font-medium">{proof.task.title}</TableCell>
                   <TableCell>
                     <a
-                      href={proof.proofLink}
+                      href={proof.submissionLink}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-blue-400 hover:text-blue-300 flex items-center space-x-1 text-sm"
                     >
-                      <span className="max-w-[200px] truncate">{proof.proofLink}</span>
+                      <span className="max-w-[200px] truncate">{proof.submissionLink}</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </TableCell>
                   <TableCell>
                     <span className="text-yellow-500 font-semibold">
-                      {proof.xpReward} XP
+                      {proof.task.xp} XP
                     </span>
                   </TableCell>
                   <TableCell className="text-gray-400 text-sm">
-                    {proof.timestamp}
+                    {proof.submittedAt}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end space-x-2">
@@ -243,9 +323,10 @@ export default function Admin() {
               ))}
             </TableBody>
           </Table>
+          )}
         </div>
 
-        {pendingProofs.length === 0 && (
+        {!isLoadingSubmissions && submissions.length === 0 && (
           <div className="p-12 text-center">
             <p className="text-gray-500">No pending proof requests</p>
           </div>

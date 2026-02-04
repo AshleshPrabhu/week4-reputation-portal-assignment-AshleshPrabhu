@@ -71,7 +71,7 @@ export default function Tasks() {
         toast.error("Please fill in all required fields");
         return;
       }
-      const res = await axios.post("/user",{
+      const res = await axios.post("/api/user",{
         taskId:selectedTask.id,
         walletAddress:address,
         submissionLink:proofLink,
