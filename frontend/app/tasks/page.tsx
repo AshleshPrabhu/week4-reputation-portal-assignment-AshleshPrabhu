@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Link2, Send } from 'lucide-react';
+import { Link2, Send, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {useAccount} from 'wagmi';
 import axios from 'axios';
@@ -100,7 +100,18 @@ export default function Tasks() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2">Available Tasks</h1>
+        <div className="flex justify-between items-center mb-2">
+          <h1 className="text-3xl font-bold text-white">Available Tasks</h1>
+          <Button 
+            onClick={getTasks}
+            disabled={isLoadingTasks}
+            variant="outline" 
+            className="border-gray-600 text-black hover:bg-gray-700 hover:text-white"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isLoadingTasks ? 'animate-spin' : ''}`} />
+            {isLoadingTasks ? 'Loading...' : 'Refresh'}
+          </Button>
+        </div>
         <p className="text-gray-400">Complete tasks to earn XP and progress through tiers</p>
       </div>
 

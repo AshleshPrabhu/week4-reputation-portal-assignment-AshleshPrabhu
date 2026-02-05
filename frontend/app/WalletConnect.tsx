@@ -4,8 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { WagmiProvider } from 'wagmi'
 import { config } from './config'
 import { toast } from 'sonner'
+import EventListener from './EventListener'
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
             retry: 3,
@@ -28,6 +29,7 @@ const WalletConnect: React.FC<WalletConnectProps> = ({ children }) => {
     return (
         <WagmiProvider config={config}>
             <QueryClientProvider client={queryClient}>
+                <EventListener/>
                 {children}
             </QueryClientProvider>
         </WagmiProvider>

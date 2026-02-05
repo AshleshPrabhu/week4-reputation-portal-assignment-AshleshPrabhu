@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CheckCircle, XCircle, ExternalLink, Plus } from 'lucide-react';
+import { CheckCircle, XCircle, ExternalLink, Plus, RefreshCw } from 'lucide-react';
 import { useAccount, useChainId, useReadContract, useWriteContract } from 'wagmi';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -171,14 +171,12 @@ export default function Admin() {
   }
 
   if (!contractData && !isLoading && !isError) {
+    toast.error("You dont have permission to view the page");
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center text-yellow-400">
-          <p>No user data found</p>
-          <p className="text-sm mt-2">Make sure your wallet is on the correct network (Sepolia)</p>
-          <p className="text-xs mt-2">Current Chain ID: {chainId} (should be 11155111 for Sepolia)</p>
-          <p className="text-xs">Contract: {CONTRACT_ADDRESS}</p>
-          <p className="text-xs">Address: {address}</p>
+          <p>Access Denied</p>
+          <p className="text-sm mt-2">You are not validated as an admin</p>
         </div>
       </main>
     );
@@ -206,7 +204,7 @@ export default function Admin() {
 
 
 
-  const handleApprove = async(id: number,address:string,xp:number) => {
+  const handleApprove = async(id: number,userAddress:string,xp:number) => {
     setProcessingSubmissions(prev => new Set(Array.from(prev).concat(id)));
     try {
       const res = await axios.post("/api/admin/judge",{
@@ -215,7 +213,8 @@ export default function Admin() {
       })
       if(res.status==200){
         toast.success("Submission approved successfully");
-        await awardXP(address,xp);
+        console.log(userAddress)
+        await awardXP(userAddress,xp);
         getSubmissions();
       }
   
@@ -231,7 +230,7 @@ export default function Admin() {
     }
   };
 
-  const handleReject = async(id: number,address:string,xp:number) => {
+  const handleReject = async(id: number,userAddress:string,xp:number) => {
     setProcessingSubmissions(prev => new Set(Array.from(prev).concat(id)));
     try {
       const res = await axios.post("/api/admin/judge",{
@@ -240,7 +239,6 @@ export default function Admin() {
       });
       if(res.status==200){
         toast.success("submission rejected successfully");
-        await awardXP(address,xp)
         getSubmissions();
       }
       
@@ -260,15 +258,24 @@ export default function Admin() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center space-x-3">
-          <h1 className="text-3xl font-bold text-white">Validator Dashboard</h1>
-        </div>
-        <Link href="/admin/create-task">
-          <Button className="bg-yellow-500 text-black hover:bg-yellow-400 flex items-center space-x-2">
-            <Plus className="w-4 h-4" />
-            <span>Create Task</span>
+        <h1 className="text-3xl font-bold text-white">Validator Dashboard</h1>
+        <div className="flex gap-2">
+          <Button 
+            onClick={getSubmissions}
+            disabled={isLoadingSubmissions}
+            variant="outline" 
+            className="border-gray-600 text-black hover:bg-gray-700 hover:text-white"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isLoadingSubmissions ? 'animate-spin' : ''}`} />
+            {isLoadingSubmissions ? 'Loading...' : 'Refresh'}
           </Button>
-        </Link>
+          <Link href="/admin/create-task">
+            <Button className="bg-yellow-500 text-black hover:bg-yellow-400 flex items-center space-x-2">
+              <Plus className="w-4 h-4" />
+              <span>Create Task</span>
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="bg-gray-950 border border-gray-800 rounded-lg overflow-hidden">
@@ -303,7 +310,7 @@ export default function Admin() {
                   className="border-gray-800 hover:bg-gray-900/50"
                 >
                   <TableCell className="font-mono text-sm text-gray-300">
-                    {address?.slice(0, 6)}...{address?.slice(-4)}
+                    {proof.walletAddress?.slice(0, 6)}...{proof.walletAddress?.slice(-4)}
                   </TableCell>
                   <TableCell className="text-white font-medium">{proof.task.title}</TableCell>
                   <TableCell>

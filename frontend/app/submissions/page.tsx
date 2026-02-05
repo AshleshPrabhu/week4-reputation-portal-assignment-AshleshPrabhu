@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import TierBadge from '@/components/TierBadge';
 import { 
     ExternalLink, 
@@ -11,7 +12,8 @@ import {
     XCircle, 
     Search,
     Filter,
-    AlertCircle
+    AlertCircle,
+    RefreshCw
 } from 'lucide-react';
 import {
     Select,
@@ -65,6 +67,7 @@ export default function Submissions() {
     }, [isConnected, router]);
 
     const getSubmissions = async()=>{
+        setIsLoadingSubmissions(true);
         try {
             const res = await axios.post("/api/user/submissions",{walletAddress:address});
             if(res.status == 200){
@@ -87,6 +90,8 @@ export default function Submissions() {
         } catch (error) {
             toast.error("failed to fetch submissions");
             console.log(error);            
+        } finally {
+            setIsLoadingSubmissions(false);
         }
     }
 
@@ -137,7 +142,18 @@ export default function Submissions() {
     return (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">
-            <h1 className="text-3xl font-bold text-white mb-2">User Submissions</h1>
+            <div className="flex justify-between items-center mb-2">
+                <h1 className="text-3xl font-bold text-white">User Submissions</h1>
+                <Button 
+                    onClick={getSubmissions}
+                    disabled={isLoadingSubmissions}
+                    variant="outline" 
+                    className="border-gray-600 text-black hover:bg-gray-700 hover:text-white"
+                >
+                    <RefreshCw className={`w-4 h-4 mr-2 ${isLoadingSubmissions ? 'animate-spin' : ''}`} />
+                    {isLoadingSubmissions ? 'Loading...' : 'Refresh'}
+                </Button>
+            </div>
             <p className="text-gray-400">View all task submissions from community members</p>
         </div>
 
