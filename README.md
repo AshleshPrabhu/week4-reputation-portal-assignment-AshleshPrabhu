@@ -37,4 +37,4 @@ In this phase, you will build a functional frontend for the contracts you had wr
 
 ## Demo Video
 
-**Project Demo**: [link]
+**Project Demo**: [https://youtu.be/XSMahcu1vNg](https://youtu.be/XSMahcu1vNg)
