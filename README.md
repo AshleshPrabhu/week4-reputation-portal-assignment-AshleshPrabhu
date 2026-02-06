@@ -16,3 +16,25 @@ In this phase, you will build a functional frontend for the contracts you had wr
 - IPFS Metadata: All NFT assets (images and JSON) must be stored via Pinata. The contract's tokenURI should point to these specific IPFS CIDs.
 - Error Handling: Your frontend must catch and display your Custom Errors. If a user is Ineligible(), show a clear UI notification explaining why they can't mint yet.
 - (Advanced) Observability: The UI must listen for Events. When an Admin updates XP or a user upgrades their Tier, the dashboard should refresh or show a "Success" toast notification without a full page reload.
+
+## Deployment Information
+
+### Smart Contract
+
+- **Contract Address**: `0xff57776af3983d46a542c81a79733da1b7a488a6`
+
+### IPFS Metadata & Assets (via Pinata)
+
+#### NFT Metadata JSON Files
+
+- **Silver Tier Metadata**: [bafkreibybkfe7tru7o5m3iow57d2uvozetp2sfaaryymm722ocgmix4yxy](https://gateway.pinata.cloud/ipfs/bafkreibybkfe7tru7o5m3iow57d2uvozetp2sfaaryymm722ocgmix4yxy)
+- **Gold Tier Metadata**: [bafkreihafbxk42d22ovvkk22ssc2rwb4ah74chl2vwj4or7ck4irlmycea](https://gateway.pinata.cloud/ipfs/bafkreihafbxk42d22ovvkk22ssc2rwb4ah74chl2vwj4or7ck4irlmycea)
+
+#### NFT Badge Images
+
+- **Silver Badge**: [bafkreicrbelygimgyzxcbkniboa7inajvxyjzvy7nxv22yjiih6isl66le](https://gateway.pinata.cloud/ipfs/bafkreicrbelygimgyzxcbkniboa7inajvxyjzvy7nxv22yjiih6isl66le)
+- **Gold Badge**: [bafkreidlolzqjiylxf76c3rqqwjbvppmkihrw2ummvy7x4wdd3ndsu445a](https://gateway.pinata.cloud/ipfs/bafkreidlolzqjiylxf76c3rqqwjbvppmkihrw2ummvy7x4wdd3ndsu445a)
+
+## Demo Video
+
+**Project Demo**: [link]
